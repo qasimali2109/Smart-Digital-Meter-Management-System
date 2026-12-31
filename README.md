@@ -1,51 +1,199 @@
-# Smart Digital Meter (Flask + MySQL)
+# Smart Digital Meter Management System
 
-## 1. Setup (Windows / Linux / Mac)
-1. Python 3.10+ aur MySQL Server + MySQL Workbench install hon.
-2. Project folder mein terminal kholen:
-   ```
-   pip install -r requirements.txt
-   ```
-3. MySQL password set karein: `.env.example` ki copy bana kar usay `.env` naam dein (app.py ke saath, usi folder mein) aur `DB_PASS=` ke baad apna MySQL password likhein.
-   - Password khali ho to `DB_PASS=` khali chhor dein. `schema.sql` Workbench mein chalana optional hai, app database khud bana leti hai.
-4. Run:  `py app.py`   (error aaye to terminal mein saaf wajah likhi aati hai)
-5. Browser: http://localhost:5000  → login **admin / admin123**
+A Flask and MySQL-based Smart Digital Electricity Meter Management System that automates electricity consumption tracking, billing, QR-code bill access, and payment-status management through a software-based meter simulation.
 
-## 2. Demo speed (class mein dikhane ke liye)
-Default: **1 simulated din = 24 second**, **1 month = 3 din (72 sec)**, **due date = 1 din**.
-Tez karna ho:  `set SECONDS_PER_DAY=12` , `set MONTH_DAYS=2`.
-Real values: `SECONDS_PER_DAY=86400`, `MONTH_DAYS=30`, `DUE_DAYS=10`.
+## Project Overview
 
-## 3. Phone se QR scan karne ke liye
-- Laptop aur mobile **same WiFi** par hon. App start hote hi "QR base URL" print karti hai (jaise http://192.168.1.5:5000).
-- Windows Firewall mein Python/port 5000 allow karein. Agar IP galat aaye: `set BASE_URL=http://192.168.1.5:5000`.
+Traditional electricity meter systems often depend on manual meter readings and billing processes. This project demonstrates how these operations can be automated using Python, Flask, and MySQL.
 
-## 4. Test karne ka tareeqa
-1. Admin panel → **Live meters** → "Open display" (ye physical meter ki screen hai). Alag tab/mobile par bhi khol sakte hain.
-2. Meter screen par load aur units khud barhte hain (database mein `readings` table mein har din save hote hain).
-3. Month end par meter khud bill banata hai aur **QR code** screen par aa jata hai. (Bills page + SMS log mein entry.)
-4. Mobile se QR scan karein → bill page khulta hai → method + number (11 digit, e.g. 03001234567) → **Pay**.
-5. Payment confirmation message page par aur **SMS log** mein aata hai.
-6. Bill pay na karein → due date ke baad meter khud **supply cut** kar deta hai (red screen, sirf QR).
-7. Ab pay karein → supply foran **restore**, meter wapas CONNECTED.
-8. Admin: Consumers page par add / edit / delete. Baqi sab pages sirf monitoring ke liye.
+The system simulates electricity consumption, stores meter readings in a database, generates monthly electricity bills, and provides consumers with QR-code access to their billing information.
 
-## 5. Project structure
-| File | Kaam |
+## Key Features
+
+- **Automatic Meter Simulation:** Simulates electricity consumption and updates meter readings automatically.
+- **MySQL Database Integration:** Stores consumer records, readings, bills, messages, and settings.
+- **Automated Billing:** Calculates electricity bills at the end of each simulated billing cycle.
+- **QR Code Generation:** Generates QR codes that allow consumers to access their bills.
+- **Payment Simulation:** Demonstrates payment processing and payment confirmation.
+- **Supply Management:** Simulates electricity disconnection for overdue unpaid bills and restoration after payment.
+- **Admin Dashboard:** Allows administrators to manage consumers and monitor the system.
+- **Live Meter Display:** Displays simulated meter readings and connection status.
+
+## Technologies Used
+
+| Technology | Purpose |
 |---|---|
-| `app.py` | Flask server + meter simulator (background thread) + APIs |
-| `schema.sql` | MySQL tables: consumers, readings, bills, messages, settings |
-| `templates/` | login, admin dashboard, bill (consumer mobile), meter display |
-| `static/style.css` | design |
+| Python | Backend programming |
+| Flask | Web application framework |
+| MySQL | Database management |
+| PyMySQL | MySQL connectivity |
+| HTML5 | Web page structure |
+| CSS3 | User interface styling |
+| QR Code | Digital bill access |
 
-## 6. Meter ka automatic kaam (app.py → `step()`)
-- Har simulated ghante: units count → `consumers` table update.
-- Har din ke end par: daily reading → `readings` table.
-- Month end: slab tariff (100 units @ Rs12, next 100 @ Rs16, baqi Rs22) + fixed Rs100 + 17% GST → `bills` table + SMS.
-- Due date guzarne par unpaid bill → status DISCONNECTED.
-- Payment par (`/api/bill/<id>/pay`): bill PAID, txn id/method/time save, SMS, supply restore.
+## System Architecture
 
-## 7. Viva ke mumkina sawal
-- **Real meter kaise hota?** Meter ESP32/GSM module se server ko readings bhejta aur relay se line cut/connect karta; yahan software simulation hai, logic wohi hai.
-- **Payment real kyun nahi?** JazzCash/Easypaisa APIs merchant account mangti hain; yahan gateway simulate hai, real mein sirf `pay()` mein API call lagti hai.
-- **Admin kya kar sakta hai?** Sirf monitor + consumer add/edit/delete. Reading/bill/payment sirf meter karta hai.
+1. The meter simulator generates electricity consumption readings.
+2. The application stores readings in the MySQL database.
+3. At the end of a billing cycle, the system calculates the electricity bill.
+4. A QR code is generated for consumer bill access.
+5. The consumer can open the bill through a mobile device.
+6. The payment simulation updates the bill status.
+7. The system demonstrates supply disconnection and restoration.
+
+## Database Structure
+
+The project uses MySQL to maintain system records.
+
+Main database tables include:
+
+- `consumers` — Consumer information.
+- `readings` — Electricity meter readings.
+- `bills` — Generated electricity bills.
+- `messages` — Payment and system message records.
+- `settings` — System configuration.
+
+## Project Structure
+
+```text
+Smart-Digital-Meter-Management-System/
+│
+├── app.py
+├── schema.sql
+├── requirements.txt
+├── README.md
+├── .env.example
+├── .gitignore
+│
+├── static/
+│   └── style.css
+│
+└── templates/
+    ├── login.html
+    ├── admin.html
+    ├── bill.html
+    └── meter.html
+```
+
+## Installation and Setup
+
+### 1. Requirements
+
+Install the following software:
+
+- Python 3.10 or later
+- MySQL Server
+- MySQL Workbench (recommended)
+- Git (optional)
+
+### 2. Clone the Repository
+
+```bash
+git clone https://github.com/qasimali2109/Smart-Digital-Meter-Management-System.git
+```
+
+Navigate into the project directory:
+
+```bash
+cd Smart-Digital-Meter-Management-System
+```
+
+### 3. Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Configure Environment Variables
+
+Create a copy of `.env.example` and rename it to `.env`.
+
+Update the database settings according to your local MySQL configuration.
+
+Example:
+
+```env
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASS=your_mysql_password
+DB_NAME=smart_meter
+```
+
+Keep your `.env` file private. Never upload database passwords or secret credentials to GitHub.
+
+### 5. Run the Application
+
+```bash
+python app.py
+```
+
+### 6. Open the Application
+
+Open your browser and visit:
+
+```text
+http://localhost:5000
+```
+
+The default demonstration login is:
+
+- Username: `admin`
+- Password: `admin123`
+
+Change default credentials before using the application beyond a local demonstration.
+
+## Simulation Configuration
+
+The application supports configurable simulation speed.
+
+| Setting | Default Value | Purpose |
+|---|---:|---|
+| `SECONDS_PER_DAY` | 24 | Controls simulated time speed |
+| `MONTH_DAYS` | 3 | Number of simulated days in a billing cycle |
+| `DUE_DAYS` | 1 | Simulated payment due period |
+| `PORT` | 5000 | Application server port |
+
+The default demonstration configuration represents one simulated day in approximately 24 real seconds and one billing cycle in approximately 72 seconds.
+
+These are demonstration settings, not real-world electricity billing intervals.
+
+## Important Project Limitations
+
+This project is an academic software simulation.
+
+- Electricity consumption is simulated in software; no physical smart meter hardware is connected.
+- Payment processing is simulated; no real JazzCash, Easypaisa, or banking transaction is performed.
+- SMS notifications are represented through application message records rather than a live SMS gateway.
+- Electricity disconnection and restoration are simulated; no physical electrical supply is controlled.
+
+## Future Improvements
+
+- ESP32-based physical smart meter integration.
+- Real-time IoT electricity monitoring.
+- GSM-based notifications.
+- JazzCash and Easypaisa payment gateway integration.
+- Consumer authentication and account management.
+- Cloud-based database and deployment.
+
+## Learning Outcomes
+
+This project demonstrates practical implementation of:
+
+- Python backend development.
+- Flask web application development.
+- MySQL database integration.
+- Automated data processing.
+- QR-code generation.
+- Billing calculations.
+- Software simulation and system management.
+
+## Author
+
+**Qasim Hussain**
+
+GitHub: [@qasimali2109](https://github.com/qasimali2109)
+
+## License
+
+This project is available for educational and learning purposes. A formal open-source license has not yet been added.
