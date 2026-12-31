@@ -1,0 +1,51 @@
+-- Smart Digital Meter database. Run in MySQL Workbench (or let app.py create it automatically).
+CREATE DATABASE IF NOT EXISTS smart_meter CHARACTER SET utf8mb4;
+USE smart_meter;
+CREATE TABLE IF NOT EXISTS consumers (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  cnic VARCHAR(20),
+  phone VARCHAR(20) NOT NULL,
+  address VARCHAR(200),
+  meter_no VARCHAR(20) DEFAULT '',
+  load_kw DOUBLE DEFAULT 1.5,
+  status ENUM('CONNECTED','DISCONNECTED') DEFAULT 'CONNECTED',
+  kw_now DOUBLE DEFAULT 0,
+  units_today DOUBLE DEFAULT 0,
+  units_cycle DOUBLE DEFAULT 0,
+  units_total DOUBLE DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS readings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  consumer_id INT NOT NULL,
+  day_no INT NOT NULL,
+  units DOUBLE NOT NULL,
+  recorded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (consumer_id) REFERENCES consumers(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS bills (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  consumer_id INT NOT NULL,
+  cycle_no INT NOT NULL,
+  units DOUBLE NOT NULL,
+  energy_charges INT NOT NULL,
+  fixed_charges INT NOT NULL,
+  tax INT NOT NULL,
+  amount INT NOT NULL,
+  issue_day INT NOT NULL,
+  due_day INT NOT NULL,
+  status ENUM('UNPAID','PAID') DEFAULT 'UNPAID',
+  issued_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  paid_at DATETIME NULL,
+  txn_id VARCHAR(30) NULL,
+  method VARCHAR(30) NULL,
+  FOREIGN KEY (consumer_id) REFERENCES consumers(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS messages (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  phone VARCHAR(20),
+  body VARCHAR(500),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS settings (k VARCHAR(30) PRIMARY KEY, v VARCHAR(60));

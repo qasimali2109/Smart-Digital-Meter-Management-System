@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Smart meter display</title><link rel="stylesheet" href="/static/style.css"></head>
+<body class="mp" data-id="{{ id }}"><div class="dev"><h3><span id="no">SMART METER</span><span class="led" id="led"></span></h3><div class="lcd" id="lcd">Starting...</div><small id="ft"></small></div>
+<script>
+const id=document.body.dataset.id,$=s=>document.querySelector(s);
+async function tick(){try{const r=await fetch('/api/meter/'+id),m=await r.json();if(!r.ok){$('#lcd').textContent=m.error;return}
+const off=m.status=='DISCONNECTED';$('#no').textContent=m.meter_no+'  |  '+m.name;$('#led').className='led'+(off?' off':'');$('#lcd').className='lcd'+(off?' cut':'');
+$('#ft').textContent=`${m.date}  Day ${m.day}  ${String(m.hour).padStart(2,'0')}:00`;
+const qr=m.qr?`<div class="l">${off?'Scan to pay and restore power':'Scan to view and pay your bill'}</div><img src="${m.qr}" alt="Bill QR"><div class="l" style="margin-top:6px">Rs ${m.bill.amount} - due ${m.bill.due_date}</div>`:'';
+$('#lcd').innerHTML=off?`<div style="font-size:20px;font-weight:700">SUPPLY DISCONNECTED</div><div class="l" style="color:#ff8a8a">Payment overdue</div>${qr}`:
+`<div class="l">LOAD NOW</div><div class="big">${m.kw_now.toFixed(2)} kW</div><div class="g"><div><div class="l">THIS CYCLE</div><b>${m.units_cycle.toFixed(1)} kWh</b></div><div><div class="l">LIFETIME</div><b>${m.units_total.toFixed(1)} kWh</b></div></div>${m.bill?'<hr style="border-color:#1d4a33">'+qr:'<div class="l" style="margin-top:18px">No pending bill</div>'}`}catch(e){}}
+tick();setInterval(tick,1000);
+</script></body></html>

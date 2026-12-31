@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SmartMeter Admin</title><link rel="stylesheet" href="/static/style.css"></head><body class="admin">
+<aside><div class="brand"><div class="bolt">&#9889;</div><div>SmartMeter<small>Utility control room</small></div></div><nav id="nav"></nav><a class="logout" href="/logout">Sign out</a></aside>
+<main><header><h1 id="title"></h1><div class="clock" id="clock">...</div></header><section id="view"></section></main>
+<div class="modal" id="modal" hidden><form class="mbox" id="form"><h2 id="mt">Consumer</h2>
+<label>Full name</label><input name="name" required><label>CNIC</label><input name="cnic" placeholder="33100-1234567-1"><label>Phone (receives SMS)</label><input name="phone" required placeholder="03001234567">
+<label>Address</label><input name="address"><label>Average load (kW)</label><input name="load_kw" type="number" step="0.1" min="0.2" max="20" value="1.5">
+<div class="err" id="ferr"></div><div class="acts"><button type="button" class="btn ghost" onclick="closeForm()">Cancel</button><button class="btn amber">Save consumer</button></div></form></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const PAGES={dashboard:['Dashboard','&#9638;'],consumers:['Consumers','&#9786;'],meters:['Live meters','&#9673;'],bills:['Bills','&#9776;'],payments:['Payments','&#8360;'],sms:['SMS log','&#9993;']};
+let page=location.hash.slice(1)||'dashboard',CONS=[],editing=0;
+const api=async(u,m='GET',b)=>{const r=await fetch('/api/'+u,{method:m,headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});if(r.status===401)location='/login';const j=await r.json();if(!r.ok)throw j.error||'Error';return j};
+const badge=s=>`<span class="badge ${s}">${s}</span>`,rs=n=>'Rs '+Number(n).toLocaleString();
+const table=(h,rows)=>`<div class="tbl"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${h.length}" class="empty">Nothing here yet. Records appear automatically as the meters work.</td></tr>`}</tbody></table></div>`;
+const V={
+async dashboard(s){const mx=Math.max(1,...s.chart.map(c=>c.units));
+return `<div class="cards">${[['Consumers',s.total],['Connected',s.connected,'ok'],['Disconnected',s.disconnected,'bad'],['Live load',s.load_kw.toFixed(2)+' kW'],['Units today',s.today.toFixed(1)],['Collected',rs(s.collected)],['Pending',rs(s.pending),'warn']].map(([a,b,c])=>`<div class="card ${c||''}"><span>${a}</span><b>${b}</b></div>`).join('')}</div>
+<div class="panel"><h2>Units consumed per day (all meters)</h2><div class="bars">${s.chart.map(c=>`<div><em>${c.units.toFixed(0)}</em><div class="track"><i style="height:${c.units/mx*100}%"></i></div><small>Day ${c.day_no}</small></div>`).join('')||'<p class="empty" style="width:100%">The chart fills after the first full day.</p>'}</div></div>`},
+async consumers(){CONS=await api('consumers');return `<div class="bar"><p>You manage consumer records. Readings, bills and payments are recorded by the meters.</p><button class="btn amber" onclick="openForm(0)">+ Add consumer</button></div>`+
+table(['Meter','Name','CNIC','Phone','Address','Load','Status','Actions'],CONS.map(c=>[esc(c.meter_no),`<b>${esc(c.name)}</b>`,esc(c.cnic),esc(c.phone),esc(c.address),c.load_kw+' kW',badge(c.status),`<button class="btn sm ghost" onclick="openForm(${c.id})">Edit</button><button class="btn sm danger" onclick="del(${c.id})">Delete</button>`]))},
+async meters(){const l=await api('consumers');return table(['Meter','Consumer','Supply','Load now','Units today','This cycle','Lifetime','Unpaid bills','Meter screen'],l.map(c=>[esc(c.meter_no),`<b>${esc(c.name)}</b>`,badge(c.status),c.kw_now.toFixed(2)+' kW',c.units_today.toFixed(1),c.units_cycle.toFixed(1),c.units_total.toFixed(1),c.unpaid||'-',`<a class="btn sm ghost" style="text-decoration:none" target="_blank" href="/meter/${c.id}">Open display</a>`]))},
+async bills(){const l=await api('bills');return table(['Bill','Meter','Consumer','Units','Energy','Fixed','Tax','Amount','Issued','Due','Status'],l.map(b=>['#'+b.id,esc(b.meter_no),esc(b.name),b.units,rs(b.energy_charges),rs(b.fixed_charges),rs(b.tax),`<b>${rs(b.amount)}</b>`,b.issue_date,b.due_date,badge(b.status)]))},
+async payments(){const l=await api('payments');return table(['Transaction','Bill','Meter','Consumer','Amount','Method','Paid at'],l.map(p=>[`<b>${p.txn_id}</b>`,'#'+p.id,esc(p.meter_no),esc(p.name),rs(p.amount),p.method,p.paid_at]))},
+async sms(){const l=await api('messages');return table(['Time','Phone','Message'],l.map(m=>[m.created_at,m.phone,esc(m.body)]))}};
+async function render(){const s=await api('stats');$('#clock').textContent=`${s.date} - Day ${s.day}, ${String(s.hour).padStart(2,'0')}:00`;$('#title').textContent=PAGES[page][0];
+$('#nav').innerHTML=Object.entries(PAGES).map(([k,v])=>`<a href="#${k}" class="${k==page?'on':''}"><span>${v[1]}</span>${v[0]}</a>`).join('');
+const h=await V[page](s);if(!$('#modal').hidden)return;$('#view').innerHTML=h}
+window.onhashchange=()=>{page=location.hash.slice(1)||'dashboard';render()};
+function openForm(id){editing=id;const c=CONS.find(x=>x.id==id)||{};const f=$('#form');['name','cnic','phone','address'].forEach(k=>f[k].value=c[k]||'');f.load_kw.value=c.load_kw||1.5;$('#mt').textContent=id?'Edit consumer':'Add consumer';$('#ferr').textContent='';$('#modal').hidden=false}
+function closeForm(){$('#modal').hidden=true}
+$('#form').onsubmit=async e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));try{await api(editing?'consumers/'+editing:'consumers',editing?'PUT':'POST',d);closeForm();render()}catch(x){$('#ferr').textContent=x}};
+async function del(id){if(confirm('Delete this consumer with all readings and bills?')){await api('consumers/'+id,'DELETE');render()}}
+render();setInterval(render,2000);
+</script></body></html>

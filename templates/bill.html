@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Your electricity bill</title><link rel="stylesheet" href="/static/style.css"></head>
+<body class="bp" data-id="{{ id }}"><div class="sheet" id="s"><div class="sb">Loading bill...</div></div>
+<script>
+const id=document.body.dataset.id,$=s=>document.querySelector(s),rs=n=>'Rs '+Number(n).toLocaleString();
+const row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
+async function load(msg){const r=await fetch('/api/bill/'+id),b=await r.json();if(!r.ok){$('#s').innerHTML=`<div class="sb"><div class="note bad">${b.error}</div></div>`;return}
+const paid=b.status=='PAID';
+$('#s').innerHTML=`<div class="sh"><b>&#9889; SmartMeter Electricity Bill</b><div>Bill #${b.id} - Meter ${b.meter_no}</div></div><div class="sb">
+${row('Consumer',b.name)}${row('Address',b.address||'-')}${row('Units consumed',b.units+' kWh')}${row('Energy charges',rs(b.energy_charges))}${row('Fixed charges',rs(b.fixed_charges))}${row('GST 17%',rs(b.tax))}${row('Issue date',b.issue_date)}${row('Due date',b.due_date)}
+<div class="total"><span>Amount</span><span>${rs(b.amount)}</span></div>
+${paid?`<div class="note ok">PAID on ${b.paid_at}<br>Txn ID: ${b.txn_id} (${b.method})</div>`:b.overdue?`<div class="note bad">Bill is overdue. Supply is disconnected. Pay now to restore power.</div>`:`<div class="note" style="background:#fff3d6;color:var(--warn)">Pay before ${b.due_date} to avoid disconnection.</div>`}
+${msg?`<div class="note ok">${msg}</div>`:''}
+${paid?'':`<form id="pf"><label>Payment method</label><select name="method"><option>JazzCash</option><option>Easypaisa</option><option>Debit Card</option><option>Bank Transfer</option></select>
+<label>Mobile / card number</label><input name="account" inputmode="numeric" placeholder="03001234567" required><div class="err" id="e"></div><button class="btn amber">Pay ${rs(b.amount)}</button></form>`}</div>`;
+const f=$('#pf');if(f)f.onsubmit=async e=>{e.preventDefault();const r=await fetch('/api/bill/'+id+'/pay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(f)))}),j=await r.json();if(!r.ok){$('#e').textContent=j.error;return}load('Payment confirmed. SMS sent: '+j.message)}}
+load();
+</script></body></html>

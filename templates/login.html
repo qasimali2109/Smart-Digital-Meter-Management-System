@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin sign in - SmartMeter</title><link rel="stylesheet" href="/static/style.css"></head><body>
+<div class="loginpage"><div class="hero"><h1>Meters that read, bill and collect on their own.</h1>
+<p>SmartMeter counts every unit, issues the monthly bill with a QR code, takes the payment and switches power back on. Admins just keep watch.</p>
+<div class="flow"><div>Meter counts units and stores them in MySQL</div><div>Month ends: bill is calculated and shown as a QR</div><div>Unpaid after the due date: supply is cut</div><div>Consumer pays from their phone: supply returns</div></div></div>
+<div class="lform"><form method="post"><h2>Admin sign in</h2><p style="color:var(--mute);margin:0 0 8px">Monitor meters and manage consumers.</p>
+<label for="u">Username</label><input id="u" name="username" required autofocus><label for="p">Password</label><input id="p" name="password" type="password" required>
+<div class="err">{{ err }}</div><button class="btn amber" style="width:100%;margin-top:8px;padding:12px">Sign in</button></form></div></div></body></html>
